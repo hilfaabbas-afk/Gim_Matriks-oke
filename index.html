@@ -1,0 +1,2149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Matriks Masters 3D — Petualangan Hutan Hijau SMAN 4 Luwu Utara</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js untuk Dunia 3D Hutan Hijau -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Poppins & Cinzel (untuk Sertifikat Elegan) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --forest-dark: #052e16;
+      --forest-mid: #14532d;
+      --emerald-accent: #10b981;
+      --gold-amber: #f59e0b;
+      --gold-yellow: #facc15;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      background-color: #064e3b;
+      min-height: 100vh;
+      color: #0f172a;
+      font-size: 16px;
+      overflow-x: hidden;
+      margin: 0;
+    }
+
+    /* Kanvas Latar 3D Hutan Hijau */
+    #forest-canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, #bae6fd 0%, #dcfce7 50%, #14532d 100%);
+    }
+
+    /* Efek Kaca & Kartu 3D Berkedalaman */
+    .glass-forest-card {
+      background: rgba(255, 255, 255, 0.90);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 3px solid rgba(250, 204, 21, 0.85);
+      box-shadow:
+        0 20px 40px -15px rgba(5, 46, 22, 0.55),
+        0 8px 0 rgba(20, 83, 45, 0.85),
+        inset 0 2px 4px rgba(255, 255, 255, 0.9);
+      transform-style: preserve-3d;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card-3d-tilt {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+      box-shadow: 0 6px 0 #166534, 0 12px 20px rgba(5, 46, 22, 0.15);
+    }
+    .card-3d-tilt:hover {
+      transform: translateY(-4px) scale(1.01);
+      box-shadow: 0 10px 0 #15803d, 0 18px 28px rgba(5, 46, 22, 0.22);
+    }
+    .card-3d-tilt:active {
+      transform: translateY(3px);
+      box-shadow: 0 3px 0 #166534;
+    }
+
+    /* Kurung Siku Matriks 3D */
+    .matrix-wrapper {
+      display: inline-flex;
+      align-items: stretch;
+      position: relative;
+      padding: 8px 12px;
+      margin: 4px;
+      background: linear-gradient(145deg, #ffffff, #f0fdf4);
+      border-radius: 14px;
+      box-shadow: 0 5px 12px rgba(5, 46, 22, 0.12), inset 0 1px 0 #ffffff;
+    }
+
+    .matrix-wrapper::before,
+    .matrix-wrapper::after {
+      content: "";
+      width: 11px;
+      border: 4px solid #14532d;
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+    }
+
+    .matrix-wrapper::before {
+      left: 2px;
+      border-right: none;
+      border-radius: 8px 0 0 8px;
+    }
+
+    .matrix-wrapper::after {
+      right: 2px;
+      border-left: none;
+      border-radius: 0 8px 8px 0;
+    }
+
+    /* Input Elemen Matriks 3D */
+    .matrix-input {
+      width: 58px;
+      height: 50px;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      border: 2.5px solid #86efac;
+      border-radius: 12px;
+      background-color: #ffffff;
+      color: #052e16;
+      box-shadow: 0 4px 0 #bbf7d0;
+      transition: all 0.2s ease;
+    }
+
+    @media (min-width: 640px) {
+      .matrix-input {
+        width: 68px;
+        height: 54px;
+        font-size: 1.25rem;
+      }
+    }
+
+    .matrix-input:focus {
+      outline: none;
+      border-color: #f59e0b;
+      box-shadow: 0 4px 0 #d97706, 0 0 0 4px rgba(245, 158, 11, 0.35);
+      background-color: #fffbeb;
+      transform: translateY(-2px) scale(1.05);
+    }
+
+    .matrix-input.correct {
+      border-color: #16a34a !important;
+      background-color: #dcfce7 !important;
+      color: #14532d !important;
+      box-shadow: 0 4px 0 #15803d !important;
+    }
+
+    .matrix-input.incorrect {
+      border-color: #dc2626 !important;
+      background-color: #fee2e2 !important;
+      color: #7f1d1d !important;
+      box-shadow: 0 4px 0 #b91c1c !important;
+      animation: shake 0.35s ease-in-out;
+    }
+
+    /* Sel tampilan matriks statis 3D */
+    .matrix-cell {
+      min-width: 46px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.05rem;
+      border-radius: 10px;
+      background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%);
+      color: #064e3b;
+      border: 1.5px solid #a7f3d0;
+      box-shadow: 0 3px 0 #6ee7b7;
+      padding: 0 6px;
+    }
+
+    @media (min-width: 640px) {
+      .matrix-cell {
+        min-width: 54px;
+        height: 48px;
+        font-size: 1.15rem;
+      }
+    }
+
+    /* Animasi */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    @keyframes floatBot {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(2deg); }
+    }
+
+    .animate-float {
+      animation: floatBot 3.2s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Tombol 3D Game */
+    .btn-game {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+    }
+    .btn-game:active {
+      transform: translateY(3px);
+    }
+
+    /* Gaya Cetak Sertifikat */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #certificate-printable, #certificate-printable * {
+        visibility: visible;
+      }
+      #certificate-printable {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col justify-between relative">
+
+  <!-- DUNIA 3D HUTAN HIJAU (THREE.JS CANVAS) -->
+  <div id="forest-canvas-container" aria-hidden="true"></div>
+
+  <!-- HEADER / TOP BAR -->
+  <header class="relative z-10 w-full max-w-4xl mx-auto px-4 pt-4 pb-2 flex items-center justify-between gap-2">
+    <button onclick="goHome()" class="flex items-center gap-2.5 bg-emerald-950/75 hover:bg-emerald-900/85 text-white px-3.5 py-2 rounded-2xl backdrop-blur-md border-2 border-emerald-400/40 shadow-lg transition cursor-pointer" title="Kembali ke Beranda">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-yellow-500 text-emerald-950 flex items-center justify-center font-extrabold text-lg shadow">
+        🌲
+      </div>
+      <div class="text-left leading-tight">
+        <div class="font-extrabold text-sm sm:text-base tracking-wide text-amber-300">MATRIKS MASTERS 3D</div>
+        <div class="text-[11px] sm:text-xs text-emerald-100">Hutan Hijau • SMAN 4 Luwu Utara</div>
+      </div>
+    </button>
+
+    <div class="flex items-center gap-2">
+      <!-- Info Siswa Aktif -->
+      <div id="headerStudentBadge" class="hidden sm:flex items-center gap-1.5 bg-emerald-950/75 text-white px-3 py-1.5 rounded-xl text-xs font-semibold border border-emerald-400/40 backdrop-blur-md">
+        <span>🧭</span>
+        <span id="headerStudentName">Penjelajah Fase F</span>
+      </div>
+
+      <!-- Tombol Petunjuk Cepat -->
+      <button onclick="openGuideModal()" class="btn-game bg-emerald-950/75 hover:bg-emerald-900 text-white p-2.5 rounded-xl border border-emerald-400/40 backdrop-blur-md flex items-center gap-1.5 text-sm font-semibold shadow" title="Petunjuk & Materi Ringkas">
+        <span>📖</span>
+        <span class="hidden sm:inline">Materi</span>
+      </button>
+
+      <!-- Tombol Suara Alam Hutan & Efek -->
+      <button id="btnAudioToggle" onclick="toggleAudio()" class="btn-game bg-amber-400 hover:bg-amber-300 text-emerald-950 px-3 py-2.5 rounded-xl font-extrabold shadow-[0_3px_0_#b45309] flex items-center gap-1.5 text-sm" title="Musik Hutan & Efek Suara">
+        <span id="audioIcon">🔊</span>
+        <span class="hidden md:inline text-xs" id="audioLabel">Suara Alam</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="relative z-10 w-full max-w-4xl mx-auto px-4 py-3 flex-1 flex flex-col justify-center">
+
+    <!-- ==================== 1. HALAMAN BERANDA ==================== -->
+    <section id="screen-home" class="animate-pop glass-forest-card rounded-3xl p-6 sm:p-8 text-center">
+      <!-- Maskot Penjaga Hutan Matriks (3D Styled SVG) -->
+      <div class="flex justify-center mb-4">
+        <div class="relative animate-float">
+          <svg width="118" height="118" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Maskot Penjaga Hutan Matriks">
+            <!-- Daun Mahkota di Kepala -->
+            <path d="M60 26C60 14 46 8 38 14C42 22 52 26 60 26Z" fill="#22C55E" stroke="#052E16" stroke-width="2.5"/>
+            <path d="M60 26C60 12 76 6 84 13C79 22 68 26 60 26Z" fill="#4ADE80" stroke="#052E16" stroke-width="2.5"/>
+            <!-- Telinga Kristal Emas -->
+            <rect x="14" y="48" width="10" height="24" rx="5" fill="#F59E0B" stroke="#052E16" stroke-width="3"/>
+            <rect x="96" y="48" width="10" height="24" rx="5" fill="#F59E0B" stroke="#052E16" stroke-width="3"/>
+            <!-- Kepala Robot Rimba -->
+            <rect x="24" y="26" width="72" height="64" rx="20" fill="#14532D" stroke="#052E16" stroke-width="4"/>
+            <!-- Layar Wajah -->
+            <rect x="33" y="36" width="54" height="34" rx="12" fill="#ECFDF5"/>
+            <!-- Mata Bahagia -->
+            <circle cx="47" cy="51" r="5.5" fill="#052E16"/>
+            <circle cx="49" cy="49" r="2" fill="#FFFFFF"/>
+            <circle cx="73" cy="51" r="5.5" fill="#052E16"/>
+            <circle cx="75" cy="49" r="2" fill="#FFFFFF"/>
+            <!-- Senyum -->
+            <path d="M52 60C55 64 65 64 68 60" stroke="#16A34A" stroke-width="3.5" stroke-linecap="round"/>
+            <!-- Lencana Dada -->
+            <rect x="34" y="94" width="52" height="20" rx="9" fill="#065F46" stroke="#FACC15" stroke-width="2"/>
+            <text x="60" y="108" text-anchor="middle" fill="#FACC15" font-size="11" font-weight="800">[ A + B ]</text>
+          </svg>
+        </div>
+      </div>
+
+      <span class="inline-block bg-emerald-100 text-emerald-900 border border-emerald-300 font-bold text-xs sm:text-sm px-4 py-1 rounded-full mb-2">
+        🌿 Petualangan 3D Matematika Fase F • SMAN 4 Luwu Utara
+      </span>
+      <h1 class="text-3xl sm:text-4xl font-extrabold text-emerald-950 tracking-tight mb-2">
+        MATRIKS <span class="text-amber-500 drop-shadow-sm">MASTERS 3D</span>
+      </h1>
+      <p class="text-slate-700 text-base max-w-xl mx-auto mb-6 leading-relaxed">
+        Jelajahi hutan hijau 3D yang asri! Taklukkan misi <strong>Ordo, Baris-Kolom, Penjumlahan, dan Pengurangan Matriks</strong> untuk meraih <strong>Sertifikat Kelulusan Resmi</strong>.
+      </p>
+
+      <!-- Input Nama Siswa (Untuk Sertifikat) -->
+      <div class="max-w-md mx-auto mb-6 text-left bg-emerald-50/90 p-4 rounded-2xl border-2 border-emerald-300 shadow-inner">
+        <label for="studentNameInput" class="block text-sm font-extrabold text-emerald-950 mb-1.5">
+          🎓 Nama Lengkap Siswa <span class="text-emerald-700 font-semibold">(Tercetak di Sertifikat)</span>
+        </label>
+        <input
+          type="text"
+          id="studentNameInput"
+          placeholder="Contoh: Andi Muhammad Alif"
+          class="w-full px-4 py-3 rounded-xl border-2 border-emerald-400 focus:border-amber-500 focus:outline-none text-base font-semibold text-slate-800 bg-white shadow-sm"
+        />
+      </div>
+
+      <!-- Tombol Utama -->
+      <div class="flex flex-col sm:flex-row items-center justify-center gap-3.5 max-w-md mx-auto mb-6">
+        <button onclick="startGame()" class="btn-game w-full sm:w-auto flex-1 bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-extrabold text-lg px-6 py-3.5 rounded-2xl shadow-[0_5px_0_#b45309] flex items-center justify-center gap-2 cursor-pointer">
+          <span>🌲</span>
+          <span>Masuk ke Hutan 3D</span>
+        </button>
+        <button onclick="openGuideModal()" class="btn-game w-full sm:w-auto bg-emerald-900 hover:bg-emerald-800 text-white font-bold text-base px-5 py-3.5 rounded-2xl shadow-[0_5px_0_#022c22] flex items-center justify-center gap-2 cursor-pointer">
+          <span>📘</span>
+          <span>Petunjuk</span>
+        </button>
+      </div>
+
+      <!-- Ringkasan Progres Bintang -->
+      <div class="pt-4 border-t border-emerald-200 flex flex-wrap items-center justify-center gap-3 text-sm">
+        <span class="font-semibold text-slate-600">Progres Ekspedisi Kamu:</span>
+        <span id="homeProgressBadge" class="bg-amber-100 text-amber-900 border border-amber-300 font-extrabold px-3.5 py-1 rounded-full">
+          ⭐ 0 / 4 Pos Hutan Selesai
+        </span>
+      </div>
+    </section>
+
+    <!-- ==================== 2. MENU PILIH LEVEL (POS HUTAN) ==================== -->
+    <section id="screen-levels" class="hidden animate-pop glass-forest-card rounded-3xl p-5 sm:p-8">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 mb-5 border-b-2 border-emerald-100">
+        <div>
+          <h2 class="text-2xl font-extrabold text-emerald-950">🗺️ Peta Pos Petualangan Hutan</h2>
+          <p class="text-slate-600 text-sm sm:text-base">Pilih pos misi untuk berlatih dan kumpulkan sertifikat penghargaanmu.</p>
+        </div>
+        <button onclick="goHome()" class="self-start sm:self-auto text-sm font-bold text-emerald-800 hover:underline px-3.5 py-1.5 rounded-xl bg-emerald-100 border border-emerald-300">
+          ← Beranda
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Level 1 -->
+        <div onclick="selectLevel(1)" class="card-3d-tilt group cursor-pointer bg-gradient-to-br from-white to-emerald-50 border-2 border-emerald-300 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="bg-emerald-900 text-amber-300 text-xs font-extrabold px-3 py-1 rounded-full">POS 1 • LEVEL 1</span>
+              <span id="badge-lvl-1" class="text-xs font-bold text-slate-500">Belum Selesai</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-emerald-950 group-hover:text-emerald-700 mb-1">🌱 Kenali Matriks & Ordo</h3>
+            <p class="text-sm text-slate-600 mb-3">Eksplorasi interaktif sorot baris-kolom & 5 soal identifikasi ordo serta posisi elemen.</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-emerald-200/70">
+            <span class="text-xs font-semibold text-emerald-800">Eksplorasi + 5 Soal</span>
+            <span class="text-sm font-extrabold text-emerald-700">Jelajahi →</span>
+          </div>
+        </div>
+
+        <!-- Level 2 -->
+        <div onclick="selectLevel(2)" class="card-3d-tilt group cursor-pointer bg-gradient-to-br from-white to-emerald-50 border-2 border-emerald-300 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="bg-emerald-700 text-white text-xs font-extrabold px-3 py-1 rounded-full">POS 2 • LEVEL 2</span>
+              <span id="badge-lvl-2" class="text-xs font-bold text-slate-500">Belum Selesai</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-emerald-950 group-hover:text-emerald-700 mb-1">🌿 Misi Penjumlahan Matriks</h3>
+            <p class="text-sm text-slate-600 mb-3">Jumlahkan elemen-elemen seletak dari ordo 2×2 hingga 3×3 dengan koreksi instan.</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-emerald-200/70">
+            <span class="text-xs font-semibold text-emerald-800">5 Soal Bertingkat</span>
+            <span class="text-sm font-extrabold text-emerald-700">Jelajahi →</span>
+          </div>
+        </div>
+
+        <!-- Level 3 -->
+        <div onclick="selectLevel(3)" class="card-3d-tilt group cursor-pointer bg-gradient-to-br from-white to-emerald-50 border-2 border-emerald-300 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="bg-emerald-900 text-amber-300 text-xs font-extrabold px-3 py-1 rounded-full">POS 3 • LEVEL 3</span>
+              <span id="badge-lvl-3" class="text-xs font-bold text-slate-500">Belum Selesai</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-emerald-950 group-hover:text-emerald-700 mb-1">🍃 Misi Pengurangan Matriks</h3>
+            <p class="text-sm text-slate-600 mb-3">Latih ketelitian operasi pengurangan bilangan bulat positif & negatif antar-elemen seletak.</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-emerald-200/70">
+            <span class="text-xs font-semibold text-emerald-800">5 Soal Tantangan Minus</span>
+            <span class="text-sm font-extrabold text-emerald-700">Jelajahi →</span>
+          </div>
+        </div>
+
+        <!-- Misi Master -->
+        <div onclick="selectLevel(4)" class="card-3d-tilt group cursor-pointer bg-gradient-to-br from-amber-50 via-yellow-50 to-amber-100 border-2 border-amber-400 rounded-2xl p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="bg-amber-500 text-emerald-950 text-xs font-extrabold px-3 py-1 rounded-full">🏆 PUNCAK HUTAN • MISI MASTER</span>
+              <span id="badge-lvl-4" class="text-xs font-bold text-amber-900">Evaluasi & Sertifikat</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-emerald-950 mb-1">👑 Tantangan Campuran (10 Soal)</h3>
+            <p class="text-sm text-slate-700 mb-3">Uji kemampuan menyeluruh & cetak <strong>Sertifikat Matriks Master</strong> personal!</p>
+          </div>
+          <div class="flex items-center justify-between pt-2 border-t border-amber-300">
+            <span class="text-xs font-bold text-amber-950">10 Soal • Skor 0–100</span>
+            <span class="text-sm font-extrabold text-emerald-950">Mulai Ujian →</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. AREA PERMAINAN (LEVEL 1 - 4) ==================== -->
+    <section id="screen-play" class="hidden animate-pop glass-forest-card rounded-3xl p-5 sm:p-7">
+      <!-- Header Level -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b-2 border-emerald-100">
+        <div>
+          <span id="playLevelTag" class="inline-block bg-emerald-900 text-amber-300 text-xs font-extrabold px-3 py-1 rounded-full mb-1">LEVEL 1</span>
+          <h2 id="playLevelTitle" class="text-xl sm:text-2xl font-extrabold text-emerald-950">Judul Level</h2>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="bg-amber-100 text-amber-950 border border-amber-300 font-extrabold px-3.5 py-1.5 rounded-xl text-sm shadow-sm">
+            Skor: <span id="playCurrentScore">0</span>
+          </div>
+          <button onclick="backToLevels()" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-900 font-bold px-3 py-1.5 rounded-xl text-sm border border-emerald-300">
+            Peta Pos
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar Soal -->
+      <div id="questionProgressWrapper" class="mb-5">
+        <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-700 mb-1.5">
+          <span id="questionCounterText">Soal 1 dari 5</span>
+          <span id="questionTopicText" class="text-emerald-800">Topik</span>
+        </div>
+        <div class="w-full h-3.5 bg-emerald-100 rounded-full overflow-hidden border border-emerald-300 p-0.5">
+          <div id="questionProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300 rounded-full" style="width: 20%;"></div>
+        </div>
+      </div>
+
+      <!-- KONTEN EKSPLORASI INTERAKTIF KHUSUS LEVEL 1 -->
+      <div id="level1ExplorerBox" class="hidden mb-6 bg-emerald-50/90 border-2 border-emerald-300 rounded-2xl p-4 sm:p-5 shadow-inner">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-extrabold text-emerald-950 text-base sm:text-lg">🔍 Eksplorasi Batu Matriks: Baris & Kolom</h3>
+            <p class="text-xs sm:text-sm text-slate-600">Sentuh/klik angka mana saja di dalam Matriks <strong>P</strong> berordo <strong>3 × 4</strong> untuk melihat sorotan baris dan kolomnya!</p>
+          </div>
+          <span class="self-start bg-amber-400 text-emerald-950 text-xs font-extrabold px-3 py-1 rounded-full shadow-sm">Coba Klik Angkanya!</span>
+        </div>
+
+        <div class="flex flex-col md:flex-row items-center justify-center gap-5 my-3">
+          <div class="flex items-center gap-2">
+            <span class="font-extrabold text-xl text-emerald-950">P =</span>
+            <div class="matrix-wrapper">
+              <div id="explorerMatrixGrid" class="grid grid-cols-4 gap-2"></div>
+            </div>
+          </div>
+
+          <div id="explorerInfoCard" class="bg-white border-2 border-amber-300 rounded-2xl p-4 text-sm max-w-xs w-full shadow">
+            <div class="font-extrabold text-emerald-950 mb-1">📌 Info Elemen Terpilih:</div>
+            <p id="explorerInfoText" class="text-slate-700 leading-relaxed">
+              Klik salah satu elemen pada Matriks P untuk melihat posisi <strong>Baris (i)</strong> dan <strong>Kolom (j)</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div class="text-center mt-3">
+          <button onclick="startLevel1Quiz()" class="btn-game bg-emerald-900 hover:bg-emerald-800 text-white font-bold px-5 py-2.5 rounded-xl text-sm shadow-[0_3px_0_#022c22]">
+            Mulai Latihan Soal Pos 1 ↓
+          </button>
+        </div>
+      </div>
+
+      <!-- AREA SOAL AKTIF -->
+      <div id="quizAreaBox">
+        <div class="bg-white/95 border-2 border-emerald-200 rounded-2xl p-4 sm:p-6 mb-4 shadow-sm">
+          <p id="questionPrompt" class="text-base sm:text-lg font-bold text-emerald-950 mb-4 leading-snug">
+            Pertanyaan akan tampil di sini...
+          </p>
+
+          <!-- Visualisasi Matriks Soal -->
+          <div id="questionVisualContainer" class="flex flex-wrap items-center justify-center gap-3 sm:gap-4 my-3 overflow-x-auto py-2">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+
+          <!-- Bantuan Tombol Tanda Minus Cepat untuk HP -->
+          <div id="mobileHelperBar" class="hidden mt-4 pt-3 border-t border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs sm:text-sm text-slate-600 font-medium">
+              💡 Tips HP: Gunakan tombol bantu untuk menyisipkan tanda negatif:
+            </span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="insertMinusToActiveInput()" class="btn-game bg-emerald-900 hover:bg-emerald-800 text-amber-300 font-extrabold px-4 py-2 rounded-xl text-base shadow-[0_3px_0_#022c22]">
+                Sisipkan Minus ( − )
+              </button>
+              <button type="button" onclick="clearActiveInput()" class="btn-game bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-3 py-2 rounded-xl text-sm">
+                Hapus
+              </button>
+            </div>
+          </div>
+
+          <!-- Pilihan Ganda -->
+          <div id="mcqOptionsContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4">
+            <!-- Diisi dinamis oleh JS -->
+          </div>
+        </div>
+
+        <!-- Kotak Umpan Balik & Pembahasan -->
+        <div id="feedbackBox" class="hidden animate-pop rounded-2xl p-4 sm:p-5 mb-4 border-2 shadow-sm">
+          <div class="flex items-center gap-2 font-extrabold text-base sm:text-lg mb-1.5" id="feedbackTitle"></div>
+          <div id="feedbackExplanation" class="text-sm sm:text-base leading-relaxed space-y-1"></div>
+        </div>
+
+        <!-- Tombol Aksi Bawah -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div id="validationWarning" class="text-sm font-bold text-red-600 hidden">
+            ⚠️ Lengkapi semua kotak jawaban terlebih dahulu!
+          </div>
+          <div class="ml-auto flex items-center gap-3 w-full sm:w-auto justify-end">
+            <button id="btnCheckAnswer" onclick="checkCurrentAnswer()" class="btn-game w-full sm:w-auto bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-extrabold text-base px-6 py-3 rounded-2xl shadow-[0_4px_0_#b45309] cursor-pointer">
+              ✅ Cek Jawaban
+            </button>
+            <button id="btnNextQuestion" onclick="nextQuestion()" class="hidden btn-game w-full sm:w-auto bg-emerald-900 hover:bg-emerald-800 text-white font-extrabold text-base px-6 py-3 rounded-2xl shadow-[0_4px_0_#022c22] cursor-pointer">
+              Lanjut Soal →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 4. LAYAR HASIL & SERTIFIKAT SISWA ==================== -->
+    <section id="screen-result" class="hidden animate-pop glass-forest-card rounded-3xl p-5 sm:p-8 text-center">
+      
+      <!-- Input Nama Siswa (Langsung Memperbarui Sertifikat secara Real-Time) -->
+      <div class="max-w-lg mx-auto mb-5 text-left bg-emerald-50 border-2 border-emerald-400 p-4 rounded-2xl shadow-sm">
+        <label for="resultNameInput" class="block text-xs sm:text-sm font-extrabold text-emerald-950 mb-1">
+          ✍️ Nama Lengkap Siswa pada Sertifikat (Ketik/Edit jika belum sesuai):
+        </label>
+        <input
+          type="text"
+          id="resultNameInput"
+          oninput="syncStudentNameAndCert(this.value)"
+          placeholder="Masukkan nama lengkap siswa..."
+          class="w-full px-4 py-2.5 rounded-xl border-2 border-emerald-500 bg-white text-base font-bold text-emerald-950 focus:outline-none focus:border-amber-500"
+        />
+      </div>
+
+      <!-- PRATINJAU SERTIFIKAT RESMI SISWA -->
+      <div id="certificate-printable" class="max-w-3xl mx-auto mb-6 bg-[#fffdf7] border-[10px] border-double border-emerald-900 rounded-2xl p-5 sm:p-8 shadow-2xl relative overflow-hidden text-center">
+        <!-- Bingkai Sudut Emas -->
+        <div class="absolute top-2 left-2 w-8 h-8 border-t-4 border-l-4 border-amber-500"></div>
+        <div class="absolute top-2 right-2 w-8 h-8 border-t-4 border-r-4 border-amber-500"></div>
+        <div class="absolute bottom-2 left-2 w-8 h-8 border-b-4 border-l-4 border-amber-500"></div>
+        <div class="absolute bottom-2 right-2 w-8 h-8 border-b-4 border-r-4 border-amber-500"></div>
+
+        <!-- Watermark Hutan Halus -->
+        <div class="absolute inset-0 flex items-center justify-center opacity-[0.05] pointer-events-none text-[180px]">
+          🌲
+        </div>
+
+        <div class="relative z-10">
+          <div class="flex items-center justify-center gap-2 text-emerald-900 font-extrabold text-xs sm:text-sm tracking-widest uppercase mb-1">
+            <span>🌿</span>
+            <span>SMAN 4 LUWU UTARA • MATEMATIKA FASE F</span>
+            <span>🌿</span>
+          </div>
+
+          <h2 style="font-family: 'Cinzel', serif;" class="text-2xl sm:text-4xl font-extrabold text-emerald-950 tracking-wider mt-1">
+            SERTIFIKAT PENGHARGAAN
+          </h2>
+          <div class="w-40 h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent mx-auto my-2.5"></div>
+
+          <p class="text-xs sm:text-sm text-slate-600 italic" style="font-family: 'Playfair Display', serif;">
+            Diberikan dengan bangga kepada:
+          </p>
+
+          <!-- Nama Siswa Tercetak Besar -->
+          <div id="certStudentName" style="font-family: 'Playfair Display', serif;" class="text-2xl sm:text-4xl font-bold text-emerald-900 underline decoration-amber-400 decoration-2 underline-offset-8 my-3 px-2 break-words">
+            Siswa Matematika Fase F
+          </div>
+
+          <p class="text-xs sm:text-sm text-slate-700 max-w-xl mx-auto leading-relaxed mt-3">
+            Telah berhasil menyelesaikan misi pembelajaran interaktif 3D
+            <strong class="text-emerald-950">Matriks Masters: Ekspedisi Hutan Hijau</strong> pada:
+          </p>
+
+          <div id="certLevelName" class="inline-block bg-emerald-900 text-amber-300 font-extrabold text-xs sm:text-sm px-4 py-1.5 rounded-full my-2.5 shadow">
+            MISI MASTER (EVALUASI CAMPURAN)
+          </div>
+
+          <!-- Kotak Nilai & Predikat di Sertifikat -->
+          <div class="grid grid-cols-3 gap-2 sm:gap-4 max-w-lg mx-auto my-4 bg-emerald-50/90 border-2 border-emerald-200 rounded-xl p-3">
+            <div>
+              <div class="text-[11px] uppercase font-bold text-slate-500">Skor Akhir</div>
+              <div id="certScoreValue" class="text-xl sm:text-2xl font-extrabold text-emerald-900">100 / 100</div>
+            </div>
+            <div class="border-x border-emerald-200 px-1">
+              <div class="text-[11px] uppercase font-bold text-slate-500">Ketuntasan</div>
+              <div id="certCorrectCount" class="text-sm sm:text-base font-extrabold text-emerald-800 mt-1">10 / 10 Soal</div>
+            </div>
+            <div>
+              <div class="text-[11px] uppercase font-bold text-slate-500">Predikat</div>
+              <div id="certPredicate" class="text-xs sm:text-sm font-extrabold text-amber-700 mt-1">🏆 Matriks Master</div>
+            </div>
+          </div>
+
+          <!-- Footer Tanda Tangan & Tanggal Sertifikat -->
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mt-5 pt-3 border-t border-emerald-200/80 text-xs text-slate-600 px-2">
+            <div class="text-center sm:text-left">
+              <div>Tanggal Terbit: <strong id="certDateText" class="text-slate-800">-</strong></div>
+              <div>Kode Verifikasi: <strong id="certVerifyCode" class="text-emerald-800 font-mono">MM3D-2026</strong></div>
+            </div>
+
+            <!-- Stempel Emas -->
+            <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-300 border-4 border-emerald-900 flex flex-col items-center justify-center shadow-md">
+              <span class="text-xl leading-none">🏅</span>
+              <span class="text-[8px] font-extrabold text-emerald-950 uppercase mt-0.5">LULUS</span>
+            </div>
+
+            <div class="text-center sm:text-right">
+              <div class="text-slate-500">Guru Mata Pelajaran Matematika,</div>
+              <div class="font-extrabold text-emerald-950 text-sm mt-3 underline">Hilfa A. Manggala</div>
+              <div class="text-[11px] text-slate-500">SMAN 4 Luwu Utara</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tombol Unduh Sertifikat PNG & Aksi Lain -->
+      <div class="flex flex-wrap items-center justify-center gap-3 max-w-3xl mx-auto mb-5">
+        <button onclick="downloadCertificatePNG()" class="btn-game bg-gradient-to-b from-emerald-600 to-emerald-800 hover:from-emerald-500 hover:to-emerald-700 text-white font-extrabold px-5 py-3.5 rounded-2xl shadow-[0_4px_0_#022c22] text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+          <span>🖼️</span>
+          <span>Unduh Sertifikat (PNG)</span>
+        </button>
+
+        <button onclick="window.print()" class="btn-game bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold px-5 py-3.5 rounded-2xl shadow-[0_4px_0_#b45309] text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+          <span>🖨️</span>
+          <span>Cetak / Simpan PDF</span>
+        </button>
+
+        <button onclick="openRecapModal()" class="btn-game bg-emerald-950 hover:bg-emerald-900 text-amber-300 font-extrabold px-5 py-3.5 rounded-2xl shadow-[0_4px_0_#022c22] text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+          <span>📤</span>
+          <span>Kirim Rekap ke Guru</span>
+        </button>
+
+        <button onclick="retryCurrentLevel()" class="btn-game bg-white hover:bg-emerald-50 text-emerald-950 font-bold px-4 py-3 rounded-2xl border-2 border-emerald-300 text-sm flex items-center gap-1.5 cursor-pointer">
+          <span>🔄</span>
+          <span>Ulangi Pos</span>
+        </button>
+
+        <button onclick="backToLevels()" class="btn-game w-full sm:w-auto text-sm font-extrabold text-emerald-900 hover:underline px-4 py-2">
+          ← Kembali ke Peta Pos
+        </button>
+      </div>
+
+      <!-- Ringkasan Riwayat Soal (Dapat dilipat/dilihat) -->
+      <details class="max-w-2xl mx-auto text-left bg-white/80 rounded-2xl border border-emerald-200 p-3.5">
+        <summary class="font-extrabold text-emerald-950 text-sm cursor-pointer">
+          📋 Lihat Detail Jawaban Soal (<span id="finalCorrectSummary">Benar 10 dari 10 Soal</span>)
+        </summary>
+        <div id="resultHistoryList" class="mt-3 max-h-44 overflow-y-auto space-y-2 text-sm"></div>
+      </details>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="relative z-10 w-full text-center text-white/95 drop-shadow text-xs py-4 px-4">
+    <strong>Matriks Masters 3D — Edisi Hutan Hijau</strong> • Dikembangkan oleh <strong>Hilfa A. Manggala</strong> — SMAN 4 Luwu Utara © 2026
+  </footer>
+
+  <!-- ==================== MODAL PETUNJUK & RINGKASAN MATERI ==================== -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-emerald-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-pop bg-white rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-7 border-4 border-amber-400 shadow-2xl text-left">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-emerald-100">
+        <h3 class="text-xl sm:text-2xl font-extrabold text-emerald-950">📖 Panduan Petualang & Materi Matriks</h3>
+        <button onclick="closeGuideModal()" class="w-9 h-9 rounded-full bg-emerald-100 hover:bg-red-100 text-emerald-900 hover:text-red-600 font-extrabold text-lg flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <div class="space-y-4 text-sm sm:text-base text-slate-700 leading-relaxed">
+        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+          <h4 class="font-extrabold text-emerald-950 mb-1">1. Ordo & Posisi Elemen Matriks</h4>
+          <p>Ordo matriks dinyatakan sebagai <strong>Baris × Kolom</strong> (m × n). Elemen <strong>a<sub>ij</sub></strong> berarti angka yang terletak pada <strong>baris ke-i</strong> (mendatar) dan <strong>kolom ke-j</strong> (menurun).</p>
+        </div>
+
+        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+          <h4 class="font-extrabold text-emerald-950 mb-1">2. Penjumlahan & Pengurangan Matriks</h4>
+          <p>Dua matriks dapat dijumlahkan atau dikurangkan jika memiliki <strong>ordo yang sama</strong>. Operasikan elemen-elemen yang <strong>seletak</strong> (posisi baris dan kolom sama).</p>
+          <p class="mt-1 font-semibold text-emerald-950">Ingat aturan tanda negatif: <code class="bg-white px-2 py-0.5 rounded border">a - (-b) = a + b</code></p>
+        </div>
+
+        <div class="bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200">
+          <h4 class="font-extrabold text-emerald-950 mb-1">3. Sertifikat Otomatis & Audio Hutan 3D</h4>
+          <ul class="list-disc pl-5 space-y-1">
+            <li>Setiap selesai menaklukkan pos misi, kamu akan langsung mendapatkan <strong>Sertifikat Penghargaan Personal</strong> berisi nama lengkap, skor, dan kode verifikasi unik.</li>
+            <li>Kamu bisa langsung mengunduh sertifikat dalam format <strong>gambar PNG resolusi tinggi</strong> atau menyimpannya sebagai <strong>PDF</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="mt-6 text-right">
+        <button onclick="closeGuideModal()" class="btn-game bg-emerald-900 hover:bg-emerald-800 text-white font-bold px-6 py-2.5 rounded-xl shadow">
+          Siap Menjelajah!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL KIRIM REKAP KE GURU ==================== -->
+  <div id="recapModal" class="hidden fixed inset-0 z-50 bg-emerald-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="animate-pop bg-white rounded-3xl max-w-lg w-full p-6 border-4 border-amber-400 shadow-2xl text-left">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-emerald-100">
+        <h3 class="text-xl font-extrabold text-emerald-950">📤 Kirim Rekap & Sertifikat ke Guru</h3>
+        <button onclick="closeRecapModal()" class="w-9 h-9 rounded-full bg-emerald-100 hover:bg-red-100 text-emerald-900 font-extrabold">✕</button>
+      </div>
+
+      <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 text-sm space-y-1.5 mb-4 font-medium text-slate-800">
+        <div><strong>Nama Siswa:</strong> <span id="recapModalName">-</span></div>
+        <div><strong>Sekolah:</strong> SMAN 4 Luwu Utara (Fase F)</div>
+        <div><strong>Pos Misi:</strong> <span id="recapModalLevel">-</span></div>
+        <div><strong>Skor Akhir:</strong> <span id="recapModalScore" class="text-emerald-800 font-extrabold">-</span></div>
+        <div><strong>Predikat:</strong> <span id="recapModalBadge">-</span></div>
+        <div><strong>Kode Sertifikat:</strong> <span id="recapModalCode" class="font-mono font-bold text-amber-800">-</span></div>
+      </div>
+
+      <div class="space-y-2.5">
+        <a id="googleFormPrefillLink" href="#" target="_blank" rel="noopener noreferrer" onclick="handleFormRedirect(event)" class="btn-game w-full bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold py-3 px-4 rounded-xl shadow flex items-center justify-center gap-2 text-sm sm:text-base">
+          <span>🌐</span>
+          <span>Kirim via Google Forms (Terisi Otomatis)</span>
+        </a>
+
+        <button onclick="copyScoreSummary(); closeRecapModal();" class="btn-game w-full bg-emerald-900 hover:bg-emerald-800 text-white font-bold py-2.5 px-4 rounded-xl text-sm flex items-center justify-center gap-2">
+          <span>📋</span>
+          <span>Salin Teks Laporan untuk WhatsApp / LMS</span>
+        </button>
+      </div>
+
+      <p id="recapStatusNote" class="hidden mt-3 text-xs text-emerald-900 bg-emerald-100 p-2.5 rounded-xl border border-emerald-300 font-semibold"></p>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT: 3D FOREST + AUDIO ALAM + GAME + SERTIFIKAT ==================== -->
+  <script>
+    // ================== 1. DUNIA 3D HUTAN HIJAU (THREE.JS) ==================
+    let scene, camera, renderer, treesGroup, fireflies, sunLight;
+    let mouseX = 0, mouseY = 0;
+
+    function init3DForest() {
+      const container = document.getElementById('forest-canvas-container');
+      if (!container || typeof THREE === 'undefined') return;
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0xdcfce7, 0.022);
+
+      camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 150);
+      camera.position.set(0, 6.5, 22);
+      camera.lookAt(0, 3, 0);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      container.appendChild(renderer.domElement);
+
+      // Pencahayaan Hutan Cerah & Hangat
+      const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x14532d, 0.95);
+      scene.add(hemiLight);
+
+      sunLight = new THREE.DirectionalLight(0xfef08a, 1.25);
+      sunLight.position.set(18, 30, 15);
+      sunLight.castShadow = true;
+      scene.add(sunLight);
+
+      // Hamparan Tanah Bukit Hijau 3D
+      const groundGeo = new THREE.PlaneGeometry(160, 160, 32, 32);
+      const posAttr = groundGeo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const x = posAttr.getX(i);
+        const y = posAttr.getY(i);
+        const wave = Math.sin(x * 0.12) * Math.cos(y * 0.12) * 1.1;
+        posAttr.setZ(i, wave);
+      }
+      groundGeo.computeVertexNormals();
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: 0x16a34a,
+        roughness: 0.85,
+        metalness: 0.05
+      });
+      const ground = new THREE.Mesh(groundGeo, groundMat);
+      ground.rotation.x = -Math.PI / 2;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      // Kelompok Pepohonan Pinus & Rimbun 3D
+      treesGroup = new THREE.Group();
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.9 });
+      const leafColors = [0x15803d, 0x166534, 0x22c55e, 0x047857];
+
+      for (let i = 0; i < 65; i++) {
+        const tree = new THREE.Group();
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 8 + Math.random() * 48;
+        const tx = Math.cos(angle) * radius;
+        const tz = Math.sin(angle) * radius - 8;
+
+        // Hindari menghalangi tengah kamera terlalu dekat
+        if (tz > 10 && Math.abs(tx) < 7) continue;
+
+        const scale = 0.75 + Math.random() * 0.95;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.5, 2.6, 7), trunkMat);
+        trunk.position.y = 1.3;
+        trunk.castShadow = true;
+        tree.add(trunk);
+
+        const leafMat = new THREE.MeshStandardMaterial({
+          color: leafColors[i % leafColors.length],
+          roughness: 0.75
+        });
+
+        // 3 Lapisan Tajuk Pohon 3D
+        for (let tier = 0; tier < 3; tier++) {
+          const cone = new THREE.Mesh(
+            new THREE.ConeGeometry(2.1 - tier * 0.45, 2.7 - tier * 0.3, 8),
+            leafMat
+          );
+          cone.position.y = 3.2 + tier * 1.45;
+          cone.castShadow = true;
+          tree.add(cone);
+        }
+
+        // Beberapa pohon diberi buah apel/beri emas kecil
+        if (i % 4 === 0) {
+          const berry = new THREE.Mesh(
+            new THREE.SphereGeometry(0.22, 8, 8),
+            new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xca8a04, emissiveIntensity: 0.3 })
+          );
+          berry.position.set(1.1, 3.3, 0.8);
+          tree.add(berry);
+        }
+
+        tree.position.set(tx, -0.3, tz);
+        tree.scale.set(scale, scale, scale);
+        tree.userData = { swayOffset: Math.random() * Math.PI * 2, swaySpeed: 0.8 + Math.random() * 0.6 };
+        treesGroup.add(tree);
+      }
+      scene.add(treesGroup);
+
+      // Partikel Kunang-kunang / Serbuk Cahaya Hutan Hijau
+      const fireflyCount = 90;
+      const fireflyGeo = new THREE.BufferGeometry();
+      const positions = new Float32Array(fireflyCount * 3);
+      for (let i = 0; i < fireflyCount; i++) {
+        positions[i * 3] = (Math.random() - 0.5) * 45;
+        positions[i * 3 + 1] = 1 + Math.random() * 14;
+        positions[i * 3 + 2] = (Math.random() - 0.5) * 40;
+      }
+      fireflyGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const fireflyMat = new THREE.PointsMaterial({
+        color: 0xfef08a,
+        size: 0.38,
+        transparent: true,
+        opacity: 0.85
+      });
+      fireflies = new THREE.Points(fireflyGeo, fireflyMat);
+      scene.add(fireflies);
+
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+        mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+      });
+
+      window.addEventListener('resize', () => {
+        if (!camera || !renderer) return;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      animate3DForest();
+    }
+
+    function animate3DForest() {
+      requestAnimationFrame(animate3DForest);
+      const t = performance.now() * 0.001;
+
+      // Gerakan kamera lembut mengikuti kursor & napas hutan
+      camera.position.x += (mouseX * 2.2 - camera.position.x) * 0.03;
+      camera.position.y += (6.5 - mouseY * 1.0 + Math.sin(t * 0.6) * 0.25 - camera.position.y) * 0.03;
+      camera.lookAt(0, 3.2, -4);
+
+      // Pohon bergoyang tertiup angin sepoi-sepoi
+      if (treesGroup) {
+        treesGroup.children.forEach(tree => {
+          const { swayOffset, swaySpeed } = tree.userData;
+          tree.rotation.z = Math.sin(t * swaySpeed + swayOffset) * 0.025;
+        });
+      }
+
+      // Kunang-kunang melayang naik turun
+      if (fireflies) {
+        fireflies.rotation.y = t * 0.05;
+        fireflies.position.y = Math.sin(t * 1.2) * 0.4;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // ================== 2. SISTEM AUDIO ALAM HUTAN & EFEK GAME ==================
+    let audioEnabled = true;
+    let audioCtx = null;
+    let ambientStarted = false;
+    let birdInterval = null;
+    let windNode = null;
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      if (audioCtx && !ambientStarted && audioEnabled) {
+        startForestAmbience();
+      }
+    }
+
+    function startForestAmbience() {
+      if (!audioCtx || ambientStarted) return;
+      ambientStarted = true;
+
+      // 1. Angin sepoi-sepoi dedaunan hutan (Filtered Pink/Brown Noise)
+      const bufferSize = audioCtx.sampleRate * 3;
+      const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let lastOut = 0.0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + (0.02 * white)) / 1.02;
+        lastOut = output[i];
+        output[i] *= 1.8;
+      }
+
+      const whiteNoise = audioCtx.createBufferSource();
+      whiteNoise.buffer = noiseBuffer;
+      whiteNoise.loop = true;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 340;
+      filter.Q.value = 0.8;
+
+      windNode = audioCtx.createGain();
+      windNode.gain.value = 0.035;
+
+      whiteNoise.connect(filter);
+      filter.connect(windNode);
+      windNode.connect(audioCtx.destination);
+      whiteNoise.start(0);
+
+      // 2. Kicauan Burung Hutan Berkala
+      birdInterval = setInterval(() => {
+        if (!audioEnabled || !audioCtx || audioCtx.state !== 'running') return;
+        playBirdChirp();
+      }, 4200);
+    }
+
+    function playBirdChirp() {
+      if (!audioCtx || !audioEnabled) return;
+      const now = audioCtx.currentTime;
+      const notes = [2100 + Math.random() * 500, 2600 + Math.random() * 400, 2300];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        const startTime = now + i * 0.11;
+        osc.frequency.setValueAtTime(freq, startTime);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.25, startTime + 0.05);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.9, startTime + 0.09);
+
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.linearRampToValueAtTime(0.035, startTime + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.095);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + 0.1);
+      });
+    }
+
+    function playSound(type) {
+      if (!audioEnabled) return;
+      try {
+        initAudioContext();
+        if (!audioCtx) return;
+
+        const now = audioCtx.currentTime;
+
+        if (type === 'click') {
+          // Efek ketukan kayu/bambu hutan
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(580, now);
+          osc.frequency.exponentialRampToValueAtTime(840, now + 0.06);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        } else if (type === 'correct') {
+          // Melodi marimba hutan ceria (C5 - E5 - G5 - B5)
+          const freqs = [523.25, 659.25, 783.99, 987.77];
+          freqs.forEach((f, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(f, now + idx * 0.08);
+            g.gain.setValueAtTime(0.18, now + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.25);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.08);
+            o.stop(now + idx * 0.08 + 0.26);
+          });
+        } else if (type === 'wrong') {
+          // Efek drum kayu lembut
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(210, now);
+          osc.frequency.linearRampToValueAtTime(135, now + 0.26);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.28);
+        } else if (type === 'win') {
+          // Fanfare Kemenangan & Kicau Burung Merayakan Sertifikat
+          const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+          fanfare.forEach((f, idx) => {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'triangle';
+            o.frequency.setValueAtTime(f, now + idx * 0.11);
+            g.gain.setValueAtTime(0.2, now + idx * 0.11);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.11 + 0.4);
+            o.connect(g);
+            g.connect(audioCtx.destination);
+            o.start(now + idx * 0.11);
+            o.stop(now + idx * 0.11 + 0.42);
+          });
+          setTimeout(playBirdChirp, 650);
+        }
+      } catch (e) {}
+    }
+
+    function toggleAudio() {
+      audioEnabled = !audioEnabled;
+      document.getElementById('audioIcon').textContent = audioEnabled ? '🔊' : '🔇';
+      document.getElementById('audioLabel').textContent = audioEnabled ? 'Suara Alam' : 'Senyap';
+      if (windNode && audioCtx) {
+        windNode.gain.setValueAtTime(audioEnabled ? 0.035 : 0, audioCtx.currentTime);
+      }
+      if (audioEnabled) {
+        initAudioContext();
+        playSound('click');
+      }
+    }
+
+    // ================== 3. BANK SOAL AKURAT SECARA MATEMATIS ==================
+    const BANK_LEVEL_1 = [
+      {
+        type: 'mcq',
+        topic: 'Identifikasi Ordo Matriks',
+        prompt: 'Perhatikan Matriks A berikut. Berapakah ordo dari Matriks A?',
+        matrixA: [
+          [4, -2, 7],
+          [1, 5, 0]
+        ],
+        options: ['2 × 3', '3 × 2', '2 × 2', '3 × 3'],
+        answer: '2 × 3',
+        explanation: 'Matriks A memiliki <strong>2 baris</strong> (mendatar) dan <strong>3 kolom</strong> (menurun), sehingga ordonya adalah <strong>2 × 3</strong>.'
+      },
+      {
+        type: 'mcq',
+        topic: 'Posisi Elemen Matriks',
+        prompt: 'Pada Matriks B di bawah ini, berapakah nilai elemen b₂₃ (baris ke-2, kolom ke-3)?',
+        matrixA: [
+          [6, 1, -4, 9],
+          [3, 8, -7, 2],
+          [0, 5, 11, -1]
+        ],
+        options: ['-7', '8', '5', '-4'],
+        answer: '-7',
+        explanation: 'Elemen <strong>b₂₃</strong> berada pada <strong>baris ke-2</strong> [3, 8, -7, 2] dan <strong>kolom ke-3</strong> [-4, -7, 11]. Pertemuannya adalah angka <strong>-7</strong>.'
+      },
+      {
+        type: 'mcq',
+        topic: 'Identifikasi Ordo Matriks',
+        prompt: 'Tentukan ordo dari Matriks C berikut ini!',
+        matrixA: [
+          [9, -3],
+          [4, 2],
+          [-6, 1],
+          [7, 0]
+        ],
+        options: ['4 × 2', '2 × 4', '4 × 4', '2 × 2'],
+        answer: '4 × 2',
+        explanation: 'Matriks C terdiri atas <strong>4 baris</strong> dan <strong>2 kolom</strong>, maka ordonya adalah <strong>4 × 2</strong>.'
+      },
+      {
+        type: 'mcq',
+        topic: 'Posisi Elemen Matriks',
+        prompt: 'Diketahui Matriks D berikut. Elemen angka 12 terletak pada posisi...',
+        matrixA: [
+          [2, 5, 8],
+          [10, 12, 14],
+          [16, 18, 20]
+        ],
+        options: ['d₂₂ (Baris 2, Kolom 2)', 'd₂₁ (Baris 2, Kolom 1)', 'd₁₂ (Baris 1, Kolom 2)', 'd₃₂ (Baris 3, Kolom 2)'],
+        answer: 'd₂₂ (Baris 2, Kolom 2)',
+        explanation: 'Angka <strong>12</strong> tepat berada di tengah, yaitu pada <strong>baris ke-2</strong> dan <strong>kolom ke-2</strong> (d₂₂).'
+      },
+      {
+        type: 'mcq',
+        topic: 'Operasi Elemen Matriks',
+        prompt: 'Berdasarkan Matriks E di bawah, berapakah hasil dari e₁₂ + e₃₁?',
+        matrixA: [
+          [5, -3, 2],
+          [4, 1, 6],
+          [9, 0, -2]
+        ],
+        options: ['6', '12', '1', '-5'],
+        answer: '6',
+        explanation: 'Elemen <strong>e₁₂</strong> (baris 1, kolom 2) = <strong>-3</strong>, dan <strong>e₃₁</strong> (baris 3, kolom 1) = <strong>9</strong>. Jadi, -3 + 9 = <strong>6</strong>.'
+      }
+    ];
+
+    const BANK_LEVEL_2 = [
+      {
+        type: 'matrix_op',
+        op: '+',
+        topic: 'Penjumlahan Ordo 2×2 (Positif)',
+        prompt: 'Hitunglah hasil penjumlahan Matriks A + Matriks B pada kotak-kotak yang tersedia!',
+        matrixA: [
+          [3, 5],
+          [2, 4]
+        ],
+        matrixB: [
+          [6, 1],
+          [7, 3]
+        ],
+        expected: [
+          [9, 6],
+          [9, 7]
+        ]
+      },
+      {
+        type: 'matrix_op',
+        op: '+',
+        topic: 'Penjumlahan Ordo 2×2 (Negatif)',
+        prompt: 'Perhatikan tanda negatif! Tentukan hasil penjumlahan Matriks A + Matriks B berikut:',
+        matrixA: [
+          [-4, 7],
+          [6, -2]
+        ],
+        matrixB: [
+          [9, -3],
+          [-6, -5]
+        ],
+        expected: [
+          [5, 4],
+          [0, -7]
+        ]
+      },
+      {
+        type: 'matrix_op',
+        op: '+',
+        topic: 'Penjumlahan Ordo 2×3',
+        prompt: 'Jumlahkan elemen-elemen seletak pada matriks berordo 2 × 3 berikut:',
+        matrixA: [
+          [2, -5, 8],
+          [-1, 4, 0]
+        ],
+        matrixB: [
+          [7, 3, -4],
+          [5, -9, 6]
+        ],
+        expected: [
+          [9, -2, 4],
+          [4, -5, 6]
+        ]
+      },
+      {
+        type: 'matrix_op',
+        op: '+',
+        topic: 'Penjumlahan Ordo 3×2',
+        prompt: 'Lengkapi setiap elemen matriks hasil penjumlahan berordo 3 × 2 di bawah ini:',
+        matrixA: [
+          [-8, 3],
+          [5, -7],
+          [11, -2]
+        ],
+        matrixB: [
+          [4, -3],
+          [-9, 10],
+          [-6, -4]
+        ],
+        expected: [
+          [-4, 0],
+          [-4, 3],
+          [5, -6]
+        ]
+      },
+      {
+        type: 'matrix_op',
+        op: '+',
+        topic: 'Penjumlahan Ordo 3×3',
+        prompt: 'Tantangan terakhir Pos 2! Jumlahkan dua matriks berordo 3 × 3 berikut:',
+        matrixA: [
+          [1, -2, 3],
+          [4, 0, -5],
+          [-6, 7, 2]
+        ],
+        matrixB: [
+          [-3, 5, -1],
+          [2, -4, 8],
+          [6, -3, -7]
+        ],
+        expected: [
+          [-2, 3, 2],
+          [6, -4, 3],
+          [0, 4, -5]
+        ]
+      }
+    ];
+
+    const BANK_LEVEL_3 = [
+      {
+        type: 'matrix_op',
+        op: '-',
+        topic: 'Pengurangan Ordo 2×2 Dasar',
+        prompt: 'Hitunglah hasil pengurangan Matriks A − Matriks B berikut ini:',
+        matrixA: [
+          [8, 6],
+          [5, 9]
+        ],
+        matrixB: [
+          [3, 4],
+          [7, 2]
+        ],
+        expected: [
+          [5, 2],
+          [-2, 7]
+        ]
+      },
+      {
+        type: 'matrix_op',
+        op: '-',
+        topic: 'Pengurangan Bilangan Negatif',
+        prompt: 'Hati-hati dengan tanda ganda a − (-b) = a + b! Tentukan hasil Matriks A − Matriks B:',
+        matrixA: [
+          [3, -5],
+          [7, -2]
+        ],
+        matrixB: [
+          [-4, 2],
+          [-3, -6]
+        ],
+        expected: [
+          [7, -7],
+          [10, 4]
+        ]
+      },
+      {
+        type: 'matrix_op',
+        op: '-',
+        topic: 'Pengurangan Ordo 2×3',
+        prompt: 'Kurangkan elemen-elemen seletak pada matriks berordo 2 × 3 di bawah ini:',
+        matrixA: [
+          [6, -1, 4],
+          [-8, 0, 5]
+        ],
+        matrixB: [
+          [9, -5, -2],
+          [-3, 7, 5]
+        ],
+        expected: [
+          [-3, 4, 6],
+          [-5, -7, 0]
+        ]
+      },
+      {
+        type: 'matrix_op',
+        op: '-',
+        topic: 'Pengurangan Ordo 3×2',
+        prompt: 'Teliti tanda negatif! Hitunglah hasil pengurangan matriks berordo 3 × 2 berikut:',
+        matrixA: [
+          [-4, 10],
+          [2, -9],
+          [0, -3]
+        ],
+        matrixB: [
+          [-7, 12],
+          [-5, -4],
+          [6, -8]
+        ],
+        expected: [
+          [3, -2],
+          [7, -5],
+          [-6, 5]
+        ]
+      },
+      {
+        type: 'matrix_op',
+        op: '-',
+        topic: 'Pengurangan Ordo 3×3',
+        prompt: 'Tantangan terakhir Pos 3! Selesaikan pengurangan matriks berordo 3 × 3 berikut:',
+        matrixA: [
+          [5, -3, 2],
+          [-1, 6, 0],
+          [4, -7, 8]
+        ],
+        matrixB: [
+          [-2, 4, 5],
+          [-6, -3, 7],
+          [4, -9, -1]
+        ],
+        expected: [
+          [7, -7, -3],
+          [5, 9, -7],
+          [0, 2, 9]
+        ]
+      }
+    ];
+
+    const BANK_MISI_MASTER = [
+      BANK_LEVEL_1[0],
+      BANK_LEVEL_1[1],
+      BANK_LEVEL_1[4],
+      BANK_LEVEL_2[0],
+      BANK_LEVEL_2[1],
+      BANK_LEVEL_2[2],
+      BANK_LEVEL_3[0],
+      BANK_LEVEL_3[1],
+      BANK_LEVEL_3[2],
+      BANK_LEVEL_3[3]
+    ];
+
+    // ================== 4. STATE APLIKASI ==================
+    let studentName = '';
+    let currentLevel = 1;
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let levelCorrectCount = 0;
+    let questionChecked = false;
+    let selectedMcqOption = null;
+    let activeInputEl = null;
+    let questionHistory = [];
+    let completedLevels = { 1: false, 2: false, 3: false, 4: false };
+    let currentCertCode = 'MM3D-2026';
+
+    // ================== 5. NAVIGASI LAYAR & MODAL ==================
+    function showScreen(screenId) {
+      ['screen-home', 'screen-levels', 'screen-play', 'screen-result'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+      document.getElementById(screenId).classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function syncStudentName(val) {
+      studentName = val.trim();
+      const homeInput = document.getElementById('studentNameInput');
+      const resInput = document.getElementById('resultNameInput');
+      if (homeInput && homeInput.value !== val) homeInput.value = val;
+      if (resInput && resInput.value !== val) resInput.value = val;
+
+      const badge = document.getElementById('headerStudentBadge');
+      const badgeName = document.getElementById('headerStudentName');
+      if (studentName) {
+        badge.classList.remove('hidden');
+        badgeName.textContent = studentName;
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function syncStudentNameAndCert(val) {
+      syncStudentName(val);
+      const displayStudent = studentName || 'Siswa Matematika Fase F';
+      document.getElementById('certStudentName').textContent = displayStudent;
+    }
+
+    function goHome() {
+      playSound('click');
+      updateLevelBadges();
+      showScreen('screen-home');
+    }
+
+    function startGame() {
+      initAudioContext();
+      playSound('click');
+      const inputVal = document.getElementById('studentNameInput').value;
+      syncStudentName(inputVal);
+      updateLevelBadges();
+      showScreen('screen-levels');
+    }
+
+    function backToLevels() {
+      playSound('click');
+      updateLevelBadges();
+      showScreen('screen-levels');
+    }
+
+    function openGuideModal() {
+      playSound('click');
+      document.getElementById('guideModal').classList.remove('hidden');
+    }
+
+    function closeGuideModal() {
+      playSound('click');
+      document.getElementById('guideModal').classList.add('hidden');
+    }
+
+    function updateLevelBadges() {
+      let doneCount = 0;
+      [1, 2, 3, 4].forEach(lvl => {
+        const el = document.getElementById(`badge-lvl-${lvl}`);
+        if (completedLevels[lvl]) {
+          doneCount++;
+          el.textContent = '⭐ Selesai';
+          el.className = 'text-xs font-extrabold text-emerald-800 bg-emerald-200 px-2.5 py-0.5 rounded-full';
+        }
+      });
+      document.getElementById('homeProgressBadge').textContent = `⭐ ${doneCount} / 4 Pos Hutan Selesai`;
+    }
+
+    // ================== 6. EKSPLORASI INTERAKTIF LEVEL 1 ==================
+    const EXPLORER_MATRIX = [
+      [12, -4, 7, 9],
+      [5, 18, -2, 0],
+      [3, -9, 14, 6]
+    ];
+
+    function initExplorerMatrix() {
+      const grid = document.getElementById('explorerMatrixGrid');
+      grid.innerHTML = '';
+      EXPLORER_MATRIX.forEach((row, rIdx) => {
+        row.forEach((val, cIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = val;
+          btn.dataset.row = rIdx;
+          btn.dataset.col = cIdx;
+          btn.className = 'explorer-cell matrix-cell cursor-pointer transition font-extrabold';
+          btn.onclick = () => highlightExplorerCell(rIdx, cIdx, val);
+          grid.appendChild(btn);
+        });
+      });
+    }
+
+    function highlightExplorerCell(targetRow, targetCol, val) {
+      playSound('click');
+      const cells = document.querySelectorAll('.explorer-cell');
+      cells.forEach(cell => {
+        const r = parseInt(cell.dataset.row, 10);
+        const c = parseInt(cell.dataset.col, 10);
+        cell.className = 'explorer-cell matrix-cell cursor-pointer transition font-extrabold';
+
+        if (r === targetRow && c === targetCol) {
+          cell.style.background = 'linear-gradient(180deg, #fde047, #f59e0b)';
+          cell.style.color = '#052e16';
+          cell.style.transform = 'scale(1.12)';
+        } else if (r === targetRow || c === targetCol) {
+          cell.style.background = 'linear-gradient(180deg, #a7f3d0, #6ee7b7)';
+          cell.style.color = '#052e16';
+          cell.style.transform = 'scale(1)';
+        } else {
+          cell.style.background = '';
+          cell.style.color = '';
+          cell.style.transform = 'scale(1)';
+        }
+      });
+
+      document.getElementById('explorerInfoText').innerHTML = `
+        Angka <strong class="text-emerald-800 text-base">${val}</strong> berada pada:<br/>
+        • <strong>Baris ke-${targetRow + 1}</strong> (mendatar)<br/>
+        • <strong>Kolom ke-${targetCol + 1}</strong> (menurun)<br/>
+        • Notasi elemen: <strong>p<sub>${targetRow + 1}${targetCol + 1}</sub> = ${val}</strong>
+      `;
+    }
+
+    function startLevel1Quiz() {
+      playSound('click');
+      document.getElementById('quizAreaBox').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ================== 7. MEMULAI LEVEL & MERENDER SOAL ==================
+    function selectLevel(lvl) {
+      initAudioContext();
+      playSound('click');
+      currentLevel = lvl;
+      currentIndex = 0;
+      levelCorrectCount = 0;
+      questionHistory = [];
+
+      const titles = {
+        1: 'Pos 1: Kenali Matriks & Ordo',
+        2: 'Pos 2: Misi Penjumlahan Matriks',
+        3: 'Pos 3: Misi Pengurangan Matriks',
+        4: 'Puncak Hutan: Misi Master Campuran'
+      };
+      const tags = {
+        1: 'POS 1 • LEVEL 1',
+        2: 'POS 2 • LEVEL 2',
+        3: 'POS 3 • LEVEL 3',
+        4: '🏆 PUNCAK HUTAN • MISI MASTER'
+      };
+
+      document.getElementById('playLevelTag').textContent = tags[lvl];
+      document.getElementById('playLevelTitle').textContent = titles[lvl];
+      document.getElementById('playCurrentScore').textContent = '0';
+
+      if (lvl === 1) {
+        currentQuestions = [...BANK_LEVEL_1];
+        document.getElementById('level1ExplorerBox').classList.remove('hidden');
+        initExplorerMatrix();
+      } else if (lvl === 2) {
+        currentQuestions = [...BANK_LEVEL_2];
+        document.getElementById('level1ExplorerBox').classList.add('hidden');
+      } else if (lvl === 3) {
+        currentQuestions = [...BANK_LEVEL_3];
+        document.getElementById('level1ExplorerBox').classList.add('hidden');
+      } else {
+        currentQuestions = [...BANK_MISI_MASTER];
+        document.getElementById('level1ExplorerBox').classList.add('hidden');
+      }
+
+      showScreen('screen-play');
+      renderQuestion();
+    }
+
+    function retryCurrentLevel() {
+      selectLevel(currentLevel);
+    }
+
+    function createStaticMatrixHTML(matrixData, labelText) {
+      const cols = matrixData[0].length;
+      let cellsHTML = '';
+      matrixData.forEach(row => {
+        row.forEach(val => {
+          cellsHTML += `<div class="matrix-cell">${val}</div>`;
+        });
+      });
+
+      return `
+        <div class="flex items-center gap-1.5">
+          ${labelText ? `<span class="font-extrabold text-lg sm:text-xl text-emerald-950">${labelText}</span>` : ''}
+          <div class="matrix-wrapper">
+            <div class="grid gap-2" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">
+              ${cellsHTML}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function createInputMatrixHTML(rows, cols) {
+      let inputsHTML = '';
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          inputsHTML += `
+            <input
+              type="text"
+              inputmode="text"
+              autocomplete="off"
+              data-r="${r}"
+              data-c="${c}"
+              placeholder="?"
+              aria-label="Baris ${r + 1} Kolom ${c + 1}"
+              onfocus="handleMatrixInputFocus(this)"
+              oninput="sanitizeMatrixInput(this)"
+              class="matrix-input"
+            />
+          `;
+        }
+      }
+
+      return `
+        <div class="matrix-wrapper">
+          <div class="grid gap-3 sm:gap-3.5" style="grid-template-columns: repeat(${cols}, minmax(0, 1fr));">
+            ${inputsHTML}
+          </div>
+        </div>
+      `;
+    }
+
+    function handleMatrixInputFocus(el) {
+      activeInputEl = el;
+      setTimeout(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+    }
+
+    function sanitizeMatrixInput(el) {
+      let v = el.value.replace(/[^0-9-]/g, '');
+      if (v.indexOf('-') > 0) {
+        v = v.replace(/-/g, '');
+      }
+      el.value = v;
+    }
+
+    function insertMinusToActiveInput() {
+      playSound('click');
+      const target = activeInputEl || document.querySelector('.matrix-input');
+      if (!target || target.disabled) return;
+      if (target.value.startsWith('-')) {
+        target.value = target.value.slice(1);
+      } else {
+        target.value = '-' + target.value;
+      }
+      target.focus();
+    }
+
+    function clearActiveInput() {
+      playSound('click');
+      const target = activeInputEl || document.querySelector('.matrix-input');
+      if (!target || target.disabled) return;
+      target.value = '';
+      target.focus();
+    }
+
+    function renderQuestion() {
+      questionChecked = false;
+      selectedMcqOption = null;
+      activeInputEl = null;
+
+      const q = currentQuestions[currentIndex];
+      const total = currentQuestions.length;
+
+      document.getElementById('questionCounterText').textContent = `Soal ${currentIndex + 1} dari ${total}`;
+      document.getElementById('questionTopicText').textContent = q.topic;
+      document.getElementById('questionProgressBar').style.width = `${((currentIndex + 1) / total) * 100}%`;
+      document.getElementById('questionPrompt').textContent = q.prompt;
+
+      document.getElementById('feedbackBox').classList.add('hidden');
+      document.getElementById('validationWarning').classList.add('hidden');
+      document.getElementById('btnCheckAnswer').classList.remove('hidden');
+      document.getElementById('btnNextQuestion').classList.add('hidden');
+
+      const visualContainer = document.getElementById('questionVisualContainer');
+      const mcqContainer = document.getElementById('mcqOptionsContainer');
+      const mobileHelper = document.getElementById('mobileHelperBar');
+
+      if (q.type === 'mcq') {
+        visualContainer.innerHTML = createStaticMatrixHTML(q.matrixA, '');
+        mcqContainer.classList.remove('hidden');
+        mobileHelper.classList.add('hidden');
+
+        mcqContainer.innerHTML = '';
+        q.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = opt;
+          btn.className = 'mcq-btn btn-game text-left px-5 py-3.5 rounded-2xl border-2 border-emerald-300 bg-emerald-50/40 hover:border-emerald-600 font-bold text-emerald-950 text-base transition cursor-pointer shadow-sm';
+          btn.onclick = () => selectMcqChoice(btn, opt);
+          mcqContainer.appendChild(btn);
+        });
+      } else {
+        mcqContainer.classList.add('hidden');
+        mobileHelper.classList.remove('hidden');
+
+        const rows = q.expected.length;
+        const cols = q.expected[0].length;
+        const opSymbol = q.op === '+' ? '+' : '−';
+
+        visualContainer.innerHTML = `
+          ${createStaticMatrixHTML(q.matrixA, '')}
+          <div class="text-2xl sm:text-3xl font-extrabold text-amber-500 px-1">${opSymbol}</div>
+          ${createStaticMatrixHTML(q.matrixB, '')}
+          <div class="text-2xl sm:text-3xl font-extrabold text-emerald-950 px-1">=</div>
+          ${createInputMatrixHTML(rows, cols)}
+        `;
+
+        const firstInput = visualContainer.querySelector('.matrix-input');
+        if (firstInput) activeInputEl = firstInput;
+      }
+    }
+
+    function selectMcqChoice(btnEl, optionVal) {
+      if (questionChecked) return;
+      playSound('click');
+      selectedMcqOption = optionVal;
+      document.getElementById('validationWarning').classList.add('hidden');
+
+      document.querySelectorAll('.mcq-btn').forEach(b => {
+        b.classList.remove('border-amber-500', 'bg-amber-100', 'ring-2', 'ring-amber-400');
+        b.classList.add('border-emerald-300', 'bg-emerald-50/40');
+      });
+      btnEl.classList.remove('border-emerald-300', 'bg-emerald-50/40');
+      btnEl.classList.add('border-amber-500', 'bg-amber-100', 'ring-2', 'ring-amber-400');
+    }
+
+    // ================== 8. VALIDASI JAWABAN & PEMBAHASAN ==================
+    function checkCurrentAnswer() {
+      if (questionChecked) return;
+      const q = currentQuestions[currentIndex];
+      const warningEl = document.getElementById('validationWarning');
+
+      if (q.type === 'mcq') {
+        if (!selectedMcqOption) {
+          warningEl.textContent = '⚠️ Silakan pilih salah satu jawaban terlebih dahulu!';
+          warningEl.classList.remove('hidden');
+          playSound('wrong');
+          return;
+        }
+        warningEl.classList.add('hidden');
+        questionChecked = true;
+
+        const isCorrect = selectedMcqOption === q.answer;
+        if (isCorrect) levelCorrectCount++;
+
+        document.querySelectorAll('.mcq-btn').forEach(btn => {
+          btn.disabled = true;
+          if (btn.textContent === q.answer) {
+            btn.className = 'mcq-btn text-left px-5 py-3.5 rounded-2xl border-2 border-green-600 bg-green-100 text-green-900 font-extrabold text-base';
+          } else if (btn.textContent === selectedMcqOption && !isCorrect) {
+            btn.className = 'mcq-btn text-left px-5 py-3.5 rounded-2xl border-2 border-red-600 bg-red-100 text-red-900 font-extrabold text-base';
+          }
+        });
+
+        questionHistory.push({
+          number: currentIndex + 1,
+          topic: q.topic,
+          isCorrect
+        });
+
+        showFeedback(isCorrect, q.explanation);
+      } else {
+        const inputs = Array.from(document.querySelectorAll('.matrix-input'));
+        const hasEmpty = inputs.some(inp => inp.value.trim() === '' || inp.value.trim() === '-');
+        if (hasEmpty) {
+          warningEl.textContent = '⚠️ Isi seluruh kotak elemen matriks hasil dengan angka yang valid!';
+          warningEl.classList.remove('hidden');
+          playSound('wrong');
+          return;
+        }
+
+        warningEl.classList.add('hidden');
+        questionChecked = true;
+
+        let allElementsCorrect = true;
+        let stepLines = [];
+
+        inputs.forEach(inp => {
+          const r = parseInt(inp.dataset.r, 10);
+          const c = parseInt(inp.dataset.c, 10);
+          const userVal = parseInt(inp.value.trim(), 10);
+          const trueVal = q.expected[r][c];
+          const valA = q.matrixA[r][c];
+          const valB = q.matrixB[r][c];
+
+          inp.disabled = true;
+          if (userVal === trueVal) {
+            inp.classList.add('correct');
+          } else {
+            inp.classList.add('incorrect');
+            allElementsCorrect = false;
+          }
+
+          const formattedB = valB < 0 ? `(${valB})` : `${valB}`;
+          const opChar = q.op === '+' ? '+' : '−';
+          let extraNote = '';
+          if (q.op === '-' && valB < 0) {
+            extraNote = ` = ${valA} + ${Math.abs(valB)}`;
+          }
+          stepLines.push(
+            `• Elemen baris ${r + 1}, kolom ${c + 1}: <strong>${valA} ${opChar} ${formattedB}${extraNote} = ${trueVal}</strong>`
+          );
+        });
+
+        if (allElementsCorrect) levelCorrectCount++;
+
+        questionHistory.push({
+          number: currentIndex + 1,
+          topic: q.topic,
+          isCorrect: allElementsCorrect
+        });
+
+        showFeedback(allElementsCorrect, stepLines.join('<br/>'));
+      }
+
+      const currentPercentScore = Math.round((levelCorrectCount / currentQuestions.length) * 100);
+      document.getElementById('playCurrentScore').textContent = currentPercentScore;
+
+      document.getElementById('btnCheckAnswer').classList.add('hidden');
+      const nextBtn = document.getElementById('btnNextQuestion');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = currentIndex === currentQuestions.length - 1 ? 'Terbitkan Sertifikat 🎓' : 'Lanjut Soal →';
+    }
+
+    function showFeedback(isCorrect, explanationHTML) {
+      const box = document.getElementById('feedbackBox');
+      const title = document.getElementById('feedbackTitle');
+      const exp = document.getElementById('feedbackExplanation');
+
+      box.classList.remove('hidden', 'bg-green-50', 'border-green-400', 'text-green-900', 'bg-red-50', 'border-red-400', 'text-red-900');
+
+      if (isCorrect) {
+        playSound('correct');
+        box.classList.add('bg-green-50', 'border-green-500', 'text-green-950');
+        title.innerHTML = '<span>🎉</span><span>Luar Biasa! Jawaban Kamu Tepat!</span>';
+      } else {
+        playSound('wrong');
+        box.classList.add('bg-red-50', 'border-red-400', 'text-red-950');
+        title.innerHTML = '<span>💡</span><span>Masih Ada yang Keliru — Pelajari Pembahasannya:</span>';
+      }
+
+      exp.innerHTML = explanationHTML;
+      setTimeout(() => {
+        box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 100);
+    }
+
+    function nextQuestion() {
+      playSound('click');
+      if (currentIndex < currentQuestions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+      } else {
+        finishLevel();
+      }
+    }
+
+    // ================== 9. PENERBITAN SERTIFIKAT & UNDUH PNG ==================
+    function finishLevel() {
+      playSound('win');
+      completedLevels[currentLevel] = true;
+
+      const total = currentQuestions.length;
+      const finalScore = Math.round((levelCorrectCount / total) * 100);
+      const isMaster = finalScore >= 80;
+
+      const levelNames = {
+        1: 'Pos 1: Kenali Matriks & Ordo',
+        2: 'Pos 2: Misi Penjumlahan Matriks',
+        3: 'Pos 3: Misi Pengurangan Matriks',
+        4: 'Puncak Hutan: Misi Master Campuran'
+      };
+
+      const predicateText = isMaster ? '🏆 Matriks Master' : '🌟 Penjelajah Hutan Matriks';
+      const displayStudent = studentName || 'Siswa Matematika Fase F';
+      const dateStr = new Date().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+      currentCertCode = `MM3D-L${currentLevel}-${Math.floor(1000 + Math.random() * 9000)}`;
+
+      document.getElementById('resultNameInput').value = studentName;
+      document.getElementById('certStudentName').textContent = displayStudent;
+      document.getElementById('certLevelName').textContent = levelNames[currentLevel].toUpperCase();
+      document.getElementById('certScoreValue').textContent = `${finalScore} / 100`;
+      document.getElementById('certCorrectCount').textContent = `${levelCorrectCount} / ${total} Soal`;
+      document.getElementById('certPredicate').textContent = predicateText;
+      document.getElementById('certDateText').textContent = dateStr;
+      document.getElementById('certVerifyCode').textContent = currentCertCode;
+      document.getElementById('finalCorrectSummary').textContent = `Benar ${levelCorrectCount} dari ${total} Soal`;
+
+      // Render riwayat soal
+      const historyList = document.getElementById('resultHistoryList');
+      historyList.innerHTML = '';
+      questionHistory.forEach(item => {
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between px-3 py-2 rounded-xl border ${
+          item.isCorrect ? 'bg-green-50 border-green-200 text-green-950' : 'bg-red-50 border-red-200 text-red-950'
+        }`;
+        row.innerHTML = `
+          <span class="font-semibold">Soal ${item.number}: ${item.topic}</span>
+          <span class="font-extrabold">${item.isCorrect ? '✅ Benar' : '❌ Perlu Latihan'}</span>
+        `;
+        historyList.appendChild(row);
+      });
+
+      showScreen('screen-result');
+    }
+
+    // Menggambar Sertifikat Beresolusi Tinggi ke Canvas & Unduh PNG
+    function downloadCertificatePNG() {
+      playSound('click');
+      const canvas = document.createElement('canvas');
+      canvas.width = 1600;
+      canvas.height = 1130;
+      const ctx = canvas.getContext('2d');
+
+      const nameText = studentName || document.getElementById('resultNameInput').value.trim() || 'Siswa Matematika Fase F';
+      const levelText = document.getElementById('certLevelName').textContent;
+      const scoreText = document.getElementById('certScoreValue').textContent;
+      const countText = document.getElementById('certCorrectCount').textContent;
+      const predText = document.getElementById('certPredicate').textContent.replace(/[^\w\s-]/g, '').trim();
+      const dateText = document.getElementById('certDateText').textContent;
+
+      // Latar Kertas Gading Hangat
+      ctx.fillStyle = '#fffdf7';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Bingkai Hutan Hijau Tua Ganda
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 22;
+      ctx.strokeRect(36, 36, canvas.width - 72, canvas.height - 72);
+
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(64, 64, canvas.width - 128, canvas.height - 128);
+
+      // Dekorasi Pohon / Daun di Sudut
+      ctx.fillStyle = 'rgba(22, 163, 74, 0.08)';
+      ctx.beginPath();
+      ctx.arc(800, 565, 320, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Header Sekolah
+      ctx.fillStyle = '#065f46';
+      ctx.font = 'bold 26px Poppins, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SMAN 4 LUWU UTARA • MATEMATIKA FASE F', 800, 145);
+
+      // Judul Sertifikat
+      ctx.fillStyle = '#052e16';
+      ctx.font = 'bold 64px Georgia, serif';
+      ctx.fillText('SERTIFIKAT PENGHARGAAN', 800, 235);
+
+      // Garis Emas
+      const grad = ctx.createLinearGradient(450, 0, 1150, 0);
+      grad.addColorStop(0, 'transparent');
+      grad.addColorStop(0.5, '#f59e0b');
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.fillRect(450, 260, 700, 5);
+
+      // Subteks
+      ctx.fillStyle = '#475569';
+      ctx.font = 'italic 28px Georgia, serif';
+      ctx.fillText('Diberikan dengan bangga kepada:', 800, 330);
+
+      // Nama Siswa
+      ctx.fillStyle = '#14532d';
+      ctx.font = 'bold 62px Georgia, serif';
+      ctx.fillText(nameText, 800, 425);
+
+      // Garis Bawah Nama
+      const nameWidth = Math.min(ctx.measureText(nameText).width + 80, 1100);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(800 - nameWidth / 2, 445, nameWidth, 4);
+
+      // Keterangan Misi
+      ctx.fillStyle = '#334155';
+      ctx.font = '26px Poppins, sans-serif';
+      ctx.fillText('Telah berhasil menyelesaikan misi pembelajaran interaktif 3D', 800, 515);
+      ctx.font = 'bold 28px Poppins, sans-serif';
+      ctx.fillStyle = '#052e16';
+      ctx.fillText('Matriks Masters 3D: Ekspedisi Hutan Hijau', 800, 558);
+
+      // Pill Level
+      ctx.fillStyle = '#064e3b';
+      ctx.beginPath();
+      ctx.roundRect(440, 588, 720, 54, 27);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 24px Poppins, sans-serif';
+      ctx.fillText(levelText, 800, 624);
+
+      // Kotak Ringkasan Skor
+      ctx.fillStyle = '#ecfdf5';
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(300, 675, 1000, 130, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 20px Poppins, sans-serif';
+      ctx.fillText('SKOR AKHIR', 470, 718);
+      ctx.fillText('KETUNTASAN', 800, 718);
+      ctx.fillText('PREDIKAT', 1130, 718);
+
+      ctx.fillStyle = '#052e16';
+      ctx.font = 'bold 38px Poppins, sans-serif';
+      ctx.fillText(scoreText, 470, 772);
+      ctx.font = 'bold 30px Poppins, sans-serif';
+      ctx.fillText(countText, 800, 770);
+      ctx.fillStyle = '#b45309';
+      ctx.font = 'bold 28px Poppins, sans-serif';
+      ctx.fillText(predText, 1130, 770);
+
+      // Stempel Emas Tengah Bawah
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(800, 935, 58, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#052e16';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.fillStyle = '#052e16';
+      ctx.font = 'bold 22px Poppins, sans-serif';
+      ctx.fillText('LULUS', 800, 932);
+      ctx.font = 'bold 16px Poppins, sans-serif';
+      ctx.fillText('2026', 800, 956);
+
+      // Info Tanggal & Kode (Kiri Bawah)
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#475569';
+      ctx.font = '22px Poppins, sans-serif';
+      ctx.fillText(`Tanggal Terbit: ${dateText}`, 130, 920);
+      ctx.fillStyle = '#065f46';
+      ctx.font = 'bold 22px monospace';
+      ctx.fillText(`Kode Verifikasi: ${currentCertCode}`, 130, 958);
+
+      // Tanda Tangan Guru (Kanan Bawah)
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#475569';
+      ctx.font = '22px Poppins, sans-serif';
+      ctx.fillText('Guru Mata Pelajaran Matematika,', 1470, 895);
+      ctx.fillStyle = '#052e16';
+      ctx.font = 'bold 28px Poppins, sans-serif';
+      ctx.fillText('Hilfa A. Manggala', 1470, 965);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '20px Poppins, sans-serif';
+      ctx.fillText('SMAN 4 Luwu Utara', 1470, 998);
+
+      // Unduh File PNG
+      const link = document.createElement('a');
+      const safeFileName = nameText.replace(/[^a-zA-Z0-9]/g, '_');
+      link.download = `Sertifikat_Matriks_Masters_${safeFileName}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    function getSummaryReportText() {
+      const nameToUse = studentName || document.getElementById('resultNameInput').value.trim() || 'Siswa Fase F';
+      const total = currentQuestions.length;
+      const finalScore = Math.round((levelCorrectCount / total) * 100);
+      const badge = finalScore >= 80 ? 'Matriks Master' : 'Penjelajah Hutan Matriks';
+      const levelNames = {
+        1: 'Pos 1: Kenali Matriks & Ordo',
+        2: 'Pos 2: Misi Penjumlahan Matriks',
+        3: 'Pos 3: Misi Pengurangan Matriks',
+        4: 'Puncak Hutan: Misi Master Campuran'
+      };
+
+      return (
+        `SERTIFIKAT & LAPORAN MATRIKS MASTERS 3D\n` +
+        `Sekolah: SMAN 4 Luwu Utara (Fase F)\n` +
+        `Nama Siswa: ${nameToUse}\n` +
+        `Misi: ${levelNames[currentLevel]}\n` +
+        `Skor Akhir: ${finalScore}/100 (Benar ${levelCorrectCount}/${total})\n` +
+        `Predikat: ${badge}\n` +
+        `Kode Sertifikat: ${currentCertCode}`
+      );
+    }
+
+    function copyScoreSummary() {
+      playSound('click');
+      const reportText = getSummaryReportText();
+      const tempTextArea = document.createElement('textarea');
+      tempTextArea.value = reportText;
+      document.body.appendChild(tempTextArea);
+      tempTextArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(tempTextArea);
+    }
+
+    function openRecapModal() {
+      playSound('click');
+      const nameToUse = studentName || document.getElementById('resultNameInput').value.trim() || 'Siswa Fase F';
+      const total = currentQuestions.length;
+      const finalScore = Math.round((levelCorrectCount / total) * 100);
+      const badge = finalScore >= 80 ? '🏆 Matriks Master' : '🌟 Penjelajah Hutan Matriks';
+      const levelNames = {
+        1: 'Pos 1: Kenali Matriks & Ordo',
+        2: 'Pos 2: Misi Penjumlahan Matriks',
+        3: 'Pos 3: Misi Pengurangan Matriks',
+        4: 'Puncak Hutan: Misi Master (10 Soal)'
+      };
+
+      document.getElementById('recapModalName').textContent = nameToUse;
+      document.getElementById('recapModalLevel').textContent = levelNames[currentLevel];
+      document.getElementById('recapModalScore').textContent = `${finalScore} / 100 (${levelCorrectCount} benar dari ${total} soal)`;
+      document.getElementById('recapModalBadge').textContent = badge;
+      document.getElementById('recapModalCode').textContent = currentCertCode;
+
+      const params = new URLSearchParams({
+        usp: 'pp_url',
+        nama_siswa: nameToUse,
+        sekolah: 'SMAN 4 Luwu Utara',
+        misi: levelNames[currentLevel],
+        skor: finalScore.toString(),
+        predikat: badge,
+        kode_sertifikat: currentCertCode
+      });
+      document.getElementById('googleFormPrefillLink').href = `https://docs.google.com/forms/d/e/1FAIpQLSf_MatriksMasters_SMAN4LuwuUtara/viewform?${params.toString()}`;
+
+      document.getElementById('recapStatusNote').classList.add('hidden');
+      document.getElementById('recapModal').classList.remove('hidden');
+    }
+
+    function closeRecapModal() {
+      playSound('click');
+      document.getElementById('recapModal').classList.add('hidden');
+    }
+
+    function handleFormRedirect(e) {
+      e.preventDefault();
+      playSound('correct');
+      copyScoreSummary();
+      const note = document.getElementById('recapStatusNote');
+      note.innerHTML = `✅ Data sertifikat & skor untuk <strong>${document.getElementById('recapModalName').textContent}</strong> (Kode: <strong>${currentCertCode}</strong>) berhasil disalin ke clipboard dan siap ditempel ke Google Forms guru!`;
+      note.classList.remove('hidden');
+    }
+
+    // Inisialisasi Dunia 3D Hutan saat halaman dimuat
+    window.addEventListener('DOMContentLoaded', init3DForest);
+  </script>
+</body>
+</html>
